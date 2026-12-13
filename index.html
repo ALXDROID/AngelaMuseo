@@ -226,7 +226,7 @@ AFRAME.registerComponent('touch-look', {
 AFRAME.registerComponent('mobile-walk', {
 
     schema: {
-        speed: { default: 6 }
+        speed: { default: 7}
     },
 
     init: function () {
@@ -284,10 +284,13 @@ AFRAME.registerComponent('mobile-walk', {
 
         const tiempo = Math.min(delta / 1000, 0.05);
 
-        const yaw =
-            this.camera.object3D.rotation.y +
-            this.el.object3D.rotation.y;
+       const look = this.camera.components['look-controls'];
 
+const yaw =
+    this.el.object3D.rotation.y +
+    (look && look.yawObject
+        ? look.yawObject.rotation.y
+        : 0);
         const adelanteX = -Math.sin(yaw);
         const adelanteZ = -Math.cos(yaw);
 
