@@ -35,11 +35,13 @@ html, body {
     pointer-events: auto;
 }
 
-#reproductor-horizontal iframe {
+#reproductor-horizontal video {
     display: block;
     width: 100%;
     height: 100%;
     border: 0;
+    object-fit: contain;
+    background: #000;
 }
 a-scene, canvas {
     touch-action: none !important;
@@ -502,11 +504,16 @@ AFRAME.registerComponent('artwork-video', {
 
 
 <div id="reproductor-horizontal">
-    <iframe
-        src="https://archive.org/embed/Vidhor/20261212_064843_0000.mp4"
-        allow="autoplay; fullscreen"
-        allowfullscreen>
-    </iframe>
+    <video
+        id="video-horizontal"
+        src="https://archive.org/download/Vidhor/20261212_064843_0000.mp4"
+        preload="metadata"
+        playsinline
+        webkit-playsinline
+        muted
+        controls>
+        Tu navegador no puede reproducir este vídeo.
+    </video>
 </div>
 
 <!-- ==================================
@@ -575,8 +582,7 @@ AFRAME.registerComponent('artwork-video', {
 
 <img
     id="portada3"
-    src=" "
-    crossorigin="anonymous">
+    src="foto1.jpg">
 
 <!-- FOTOGRAFÍAS -->
 
@@ -931,6 +937,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const reproductor = document.getElementById(
         'reproductor-horizontal'
     );
+    const videoHorizontal = document.getElementById(
+        'video-horizontal'
+    );
 
     const ANCHO = 555;
     const ALTO = 312;
@@ -1046,12 +1055,29 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (distancia > 7) {
             reproductor.style.display = 'none';
+
+            if (videoHorizontal && !videoHorizontal.paused) {
+                videoHorizontal.pause();
+                videoHorizontal.currentTime = 0;
+            }
             return;
         }
 
         if (distancia >= 5.5 &&
             reproductor.style.display === 'none') {
             return;
+        }
+
+        // Reproducir el MP4 directamente al acercarse al cuadro.
+        if (distancia <= 5.5 &&
+            videoHorizontal &&
+            videoHorizontal.paused) {
+            videoHorizontal.play().catch(error => {
+                console.warn(
+                    'No se pudo iniciar el vídeo horizontal:',
+                    error
+                );
+            });
         }
 
         const camara3D =
