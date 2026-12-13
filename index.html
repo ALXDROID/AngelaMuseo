@@ -382,8 +382,11 @@ AFRAME.registerComponent('artwork-video', {
         this.reproduciendo = false;
         this.yaReproducido = false;
 
-        if (this.video) {
-
+        if (this.video) { 
+            this.video.muted = true;
+            this.video.defaultMuted = true;
+            this.video.volume = 0;
+            this.video.playsInline = true;
             this.video.loop = false;
 
             this.video.addEventListener('ended', () => {
@@ -405,7 +408,7 @@ AFRAME.registerComponent('artwork-video', {
     tick: function () {
 
         if (!this.video || !this.jugador) return;
-
+ if (this.video.readyState < 2) return;
         const obra = this.el.object3D.getWorldPosition(
             new THREE.Vector3()
         );
@@ -466,9 +469,11 @@ AFRAME.registerComponent('artwork-video', {
                     this.pantalla.setAttribute('visible', true);
                 }
 
-            }).catch(() => {
+           }).catch((error) => {
 
                 this.yaReproducido = false;
+                this.reproduciendo = false;
+                console.warn('[Galería] El navegador rechazó la reproducción de', this.video.id, error);
 
             });
         }
@@ -523,22 +528,22 @@ AFRAME.registerComponent('artwork-video', {
 
         <video
             id="video1"
-            src="video1.mp4"
-            preload="metadata"
+            src="./video1.mp4"
+            preload="auto"
             muted
             playsinline
             webkit-playsinline
-            crossorigin="anonymous">
+            >
         </video>
 
         <video
             id="video2"
-            src="video3.mp4"
-            preload="metadata"
+            src="./video3.mp4"
+            preload="auto"
             muted
             playsinline
             webkit-playsinline
-            crossorigin="anonymous">
+            >
         </video>
 
       <!--   <video
