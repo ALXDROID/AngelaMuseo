@@ -1,4 +1,4 @@
-<!doctype html>
+<!DOCTYPE HTML>
 <html lang="es">
 <head>
 <meta charset="utf-8">
@@ -35,13 +35,11 @@ html, body {
     pointer-events: auto;
 }
 
-#reproductor-horizontal video {
+#reproductor-horizontal iframe {
     display: block;
     width: 100%;
     height: 100%;
     border: 0;
-    object-fit: contain;
-    background: #000;
 }
 a-scene, canvas {
     touch-action: none !important;
@@ -504,15 +502,11 @@ AFRAME.registerComponent('artwork-video', {
 
 
 <div id="reproductor-horizontal">
-    <video
-        id="video-horizontal"
-        src="https://archive.org/details/Vidhor/20261212_064843_0000.mp4"
-        preload="metadata"
-        playsinline
-        webkit-playsinline
-        controls>
-       
-    </video>
+    <iframe
+        src="https://archive.org/embed/Vidhor/20261212_064843_0000.mp4"
+        allow="autoplay; fullscreen"
+        allowfullscreen>
+    </iframe>
 </div>
 
 <!-- ==================================
@@ -579,9 +573,10 @@ AFRAME.registerComponent('artwork-video', {
     src="foto1.jpg"
     crossorigin="anonymous">
 
-<img
+<!-- <img
     id="portada3"
-    src="foto1.jpg">
+    src=" "
+    crossorigin="anonymous"> -->
 
 <!-- FOTOGRAFÍAS -->
 
@@ -707,7 +702,7 @@ AFRAME.registerComponent('artwork-video', {
     height="4.5"
     material="shader: flat; src: #portada1">
 </a-plane>
-    </a-plane>
+    
 
     <!-- Vídeo -->
     <a-plane
@@ -936,9 +931,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const reproductor = document.getElementById(
         'reproductor-horizontal'
     );
-    const videoHorizontal = document.getElementById(
-        'video-horizontal'
-    );
 
     const ANCHO = 555;
     const ALTO = 312;
@@ -1054,29 +1046,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (distancia > 7) {
             reproductor.style.display = 'none';
-
-            if (videoHorizontal && !videoHorizontal.paused) {
-                videoHorizontal.pause();
-                videoHorizontal.currentTime = 0;
-            }
             return;
         }
 
         if (distancia >= 5.5 &&
             reproductor.style.display === 'none') {
             return;
-        }
-
-        // Reproducir el MP4 directamente al acercarse al cuadro.
-        if (distancia <= 5.5 &&
-            videoHorizontal &&
-            videoHorizontal.paused) {
-            videoHorizontal.play().catch(error => {
-                console.warn(
-                    'No se pudo iniciar el vídeo horizontal:',
-                    error
-                );
-            });
         }
 
         const camara3D =
