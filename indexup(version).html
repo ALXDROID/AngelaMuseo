@@ -1,0 +1,1169 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+
+<title>Galería Virtual 3D</title>
+
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
+
+<style>
+html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    touch-action: none;
+    overscroll-behavior: none;
+    background: #171717;
+}
+#reproductor-horizontal {
+    position: fixed;
+    display: none;
+    z-index: 15;
+    left: 0;
+    top: 0;
+    width: 555px;
+    height: 312px;
+    overflow: hidden;
+    background: #000;
+    border: 5px solid #181818;
+    box-sizing: border-box;
+    transform-origin: 0 0;
+    pointer-events: auto;
+}
+
+#reproductor-horizontal iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+a-scene, canvas {
+    touch-action: none !important;
+}
+
+#controles-moviles {
+    position: fixed;
+    z-index: 20;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.fila-flechas {
+    display: flex;
+    gap: 7px;
+}
+
+.flecha {
+    width: 61px;
+    height: 56px;
+    border: 1px solid #ffffff55;
+    border-radius: 12px;
+    background: #171717cc;
+    color: white;
+    font-size: 24px;
+    touch-action: none;
+}
+
+.flecha:active {
+    background: #777;
+}
+
+@media (pointer: fine) {
+    #controles-moviles {
+        display: none;
+    }
+}
+</style>
+
+<script>
+
+// ======================================
+// MIRADA TÁCTIL
+// ======================================
+
+AFRAME.registerComponent('touch-look', {
+
+    init: function () {
+
+        this.canvas = null;
+        this.pointerActivo = null;
+
+        this.ultimaX = 0;
+        this.ultimaY = 0;
+
+        this.sensibilidad = 0.003;
+        this.limiteVertical =
+            THREE.MathUtils.degToRad(75);
+
+        this.onPointerDown =
+            this.onPointerDown.bind(this);
+
+        this.onPointerMove =
+            this.onPointerMove.bind(this);
+
+        this.onPointerUp =
+            this.onPointerUp.bind(this);
+
+        this.el.sceneEl.addEventListener(
+            'renderstart', () => {
+
+                this.canvas = this.el.sceneEl.canvas;
+
+                if (!this.canvas) return;
+
+                this.canvas.style.touchAction = 'none';
+
+                this.canvas.addEventListener(
+                    'pointerdown', this.onPointerDown
+                );
+
+                this.canvas.addEventListener(
+                    'pointermove',
+                    this.onPointerMove,
+                    { passive: false }
+                );
+
+                this.canvas.addEventListener(
+                    'pointerup', this.onPointerUp
+                );
+
+                this.canvas.addEventListener(
+                    'pointercancel', this.onPointerUp
+                );
+            }
+        );
+    },
+
+    onPointerDown: function (e) {
+
+        if (e.pointerType !== 'touch') return;
+
+        this.pointerActivo = e.pointerId;
+
+        this.ultimaX = e.clientX;
+        this.ultimaY = e.clientY;
+
+        if (this.canvas.setPointerCapture) {
+            this.canvas.setPointerCapture(e.pointerId);
+        }
+
+        e.preventDefault();
+    },
+
+    onPointerMove: function (e) {
+
+        if (e.pointerId !== this.pointerActivo) return;
+
+        e.preventDefault();
+
+        const dx = e.clientX - this.ultimaX;
+        const dy = e.clientY - this.ultimaY;
+
+        this.ultimaX = e.clientX;
+        this.ultimaY = e.clientY;
+
+        const look = this.el.components['look-controls'];
+
+        if (!look || !look.yawObject ||
+            !look.pitchObject) return;
+
+        look.yawObject.rotation.y -=
+            dx * this.sensibilidad;
+
+        look.pitchObject.rotation.x -=
+            dy * this.sensibilidad;
+
+        look.pitchObject.rotation.x =
+            THREE.MathUtils.clamp(
+                look.pitchObject.rotation.x,
+                -this.limiteVertical,
+                this.limiteVertical
+            );
+    },
+
+    onPointerUp: function (e) {
+
+        if (e.pointerId === this.pointerActivo) {
+            this.pointerActivo = null;
+        }
+    },
+
+    remove: function () {
+
+        if (!this.canvas) return;
+
+        this.canvas.removeEventListener(
+            'pointerdown', this.onPointerDown
+        );
+
+        this.canvas.removeEventListener(
+            'pointermove', this.onPointerMove
+        );
+
+        this.canvas.removeEventListener(
+            'pointerup', this.onPointerUp
+        );
+
+        this.canvas.removeEventListener(
+            'pointercancel', this.onPointerUp
+        );
+    }
+});
+
+
+// ======================================
+// MOVIMIENTO DEL JUGADOR
+// ======================================
+
+AFRAME.registerComponent('mobile-walk', {
+
+    schema: {
+        speed: { default: 3 }
+    },
+
+    init: function () {
+
+        this.movimientos = {
+            forward: false,
+            backward: false,
+            left: false,
+            right: false
+        };
+
+        this.camera = document.querySelector(
+            '#jugador a-camera'
+        );
+
+        this.teclado = {};
+
+        window.addEventListener('keydown', e => {
+            this.teclado[e.key.toLowerCase()] = true;
+        });
+
+        window.addEventListener('keyup', e => {
+            this.teclado[e.key.toLowerCase()] = false;
+        });
+
+        document.querySelectorAll('[data-move]')
+            .forEach(boton => {
+
+                const direccion = boton.dataset.move;
+
+                boton.addEventListener(
+                    'pointerdown', e => {
+
+                        e.preventDefault();
+
+                        boton.setPointerCapture(e.pointerId);
+
+                        this.movimientos[direccion] = true;
+                    }
+                );
+
+                const detener = () => {
+                    this.movimientos[direccion] = false;
+                };
+
+                boton.addEventListener('pointerup', detener);
+                boton.addEventListener('pointercancel', detener);
+                boton.addEventListener('lostpointercapture', detener);
+            });
+    },
+
+    tick: function (time, delta) {
+
+        if (!this.camera) return;
+
+        const tiempo = Math.min(delta / 1000, 0.05);
+
+        const yaw =
+            this.camera.object3D.rotation.y +
+            this.el.object3D.rotation.y;
+
+        const adelanteX = -Math.sin(yaw);
+        const adelanteZ = -Math.cos(yaw);
+
+        const derechaX = Math.cos(yaw);
+        const derechaZ = -Math.sin(yaw);
+
+        let avanzar = 0;
+        let lateral = 0;
+
+        // Teclado
+
+        if (this.teclado['w'] ||
+            this.teclado['arrowup']) avanzar++;
+
+        if (this.teclado['s'] ||
+            this.teclado['arrowdown']) avanzar--;
+
+        if (this.teclado['d'] ||
+            this.teclado['arrowright']) lateral++;
+
+        if (this.teclado['a'] ||
+            this.teclado['arrowleft']) lateral--;
+
+        // Botones táctiles
+
+        if (this.movimientos.forward) avanzar++;
+        if (this.movimientos.backward) avanzar--;
+        if (this.movimientos.right) lateral++;
+        if (this.movimientos.left) lateral--;
+
+        // Normalizar movimiento diagonal
+
+        const magnitud = Math.hypot(avanzar, lateral);
+
+        if (magnitud > 1) {
+            avanzar /= magnitud;
+            lateral /= magnitud;
+        }
+
+        const velocidad = this.data.speed * tiempo;
+
+        const posicion = this.el.object3D.position;
+
+        posicion.x += (
+            adelanteX * avanzar +
+            derechaX * lateral
+        ) * velocidad;
+
+        posicion.z += (
+            adelanteZ * avanzar +
+            derechaZ * lateral
+        ) * velocidad;
+
+        // Límites de la galería
+
+        posicion.x = Math.max(
+            -11.5, Math.min(11.5, posicion.x)
+        );
+
+        posicion.z = Math.max(
+            -17, Math.min(17, posicion.z)
+        );
+    }
+});
+
+
+// ======================================
+// REPRODUCCIÓN DE VÍDEOS POR PROXIMIDAD
+// ======================================
+
+
+AFRAME.registerComponent('artwork-video', {
+
+    schema: {
+        distancia: { default: 5.5 },
+        salida: { default: 7 },
+        video: { default: '' },
+        poster: { default: '' },
+        pantalla: { default: '' }
+    },
+
+    init: function () {
+
+        this.jugador = document.querySelector('#jugador');
+        this.video = document.querySelector(this.data.video);
+        this.poster = document.querySelector(this.data.poster);
+        this.pantalla = document.querySelector(this.data.pantalla);
+
+        this.reproduciendo = false;
+        this.yaReproducido = false;
+
+        if (this.video) {
+
+            this.video.loop = false;
+
+            this.video.addEventListener('ended', () => {
+
+                this.reproduciendo = false;
+
+                if (this.pantalla) {
+                    this.pantalla.setAttribute('visible', false);
+                }
+
+                if (this.poster) {
+                    this.poster.setAttribute('visible', true);
+                }
+
+            });
+        }
+    },
+
+    tick: function () {
+
+        if (!this.video || !this.jugador) return;
+
+        const obra = this.el.object3D.getWorldPosition(
+            new THREE.Vector3()
+        );
+
+        const jugador = this.jugador.object3D.getWorldPosition(
+            new THREE.Vector3()
+        );
+
+        const distancia = Math.hypot(
+            obra.x - jugador.x,
+            obra.z - jugador.z
+        );
+
+        // Al salir de la zona, reiniciar.
+        if (distancia >= this.data.salida) {
+
+            if (this.reproduciendo || this.yaReproducido) {
+
+                this.video.pause();
+
+                try {
+                    this.video.currentTime = 0;
+                } catch (e) {}
+
+                this.reproduciendo = false;
+                this.yaReproducido = false;
+
+                if (this.pantalla) {
+                    this.pantalla.setAttribute('visible', false);
+                }
+
+                if (this.poster) {
+                    this.poster.setAttribute('visible', true);
+                }
+            }
+
+            return;
+        }
+
+        // Al acercarse, reproducir una sola vez.
+        if (
+            distancia <= this.data.distancia &&
+            !this.reproduciendo &&
+            !this.yaReproducido
+        ) {
+
+            this.yaReproducido = true;
+
+            this.video.play().then(() => {
+
+                this.reproduciendo = true;
+
+                if (this.poster) {
+                    this.poster.setAttribute('visible', false);
+                }
+
+                if (this.pantalla) {
+                    this.pantalla.setAttribute('visible', true);
+                }
+
+            }).catch(() => {
+
+                this.yaReproducido = false;
+
+            });
+        }
+    }
+});
+
+</script>
+</head>
+
+<body>
+
+<!-- ==================================
+     CONTROLES MÓVILES
+=================================== -->
+
+<div id="controles-moviles">
+
+    <button class="flecha" data-move="forward">▲</button>
+
+    <div class="fila-flechas">
+
+        <button class="flecha" data-move="left">◀</button>
+
+        <button class="flecha" data-move="backward">▼</button>
+
+        <button class="flecha" data-move="right">▶</button>
+
+    </div>
+
+</div>
+
+
+<div id="reproductor-horizontal">
+    <iframe
+        src="https://archive.org/embed/Vidhor/20261212_064843_0000.mp4"
+        allow="autoplay; fullscreen"
+        allowfullscreen>
+    </iframe>
+</div>
+
+<!-- ==================================
+     RECURSOS MULTIMEDIA
+=================================== -->
+
+<a-scene
+    background="color: #252525"
+    renderer="colorManagement: true; antialias: true">
+
+    <a-assets timeout="15000">
+
+        <!-- VÍDEOS: sustituir por URL directas -->
+
+        <video
+            id="video1"
+            src="video1.mp4"
+            preload="metadata"
+            playsinline
+            webkit-playsinline
+            crossorigin="anonymous">
+        </video>
+
+        <video
+            id="video2"
+            src="video2.mp4"
+            preload="metadata"
+            playsinline
+            webkit-playsinline
+            crossorigin="anonymous">
+        </video>
+
+      <!--   <video
+            id="video3"
+            src="https://archive.org/download/Vidhor/20261212_064843_0000.mp4"
+            preload="metadata"
+            muted
+            loop
+            playsinline
+            webkit-playsinline
+            crossorigin="anonymous">
+        </video> -->
+
+        <!-- FOTOGRAFÍAS -->
+
+      <!--   <img
+            id="foto1"
+            src="URL_DIRECTA_IMAGEN_1.jpg"
+            crossorigin="anonymous">
+
+        <img
+            id="foto2"
+            src="https://archive.org/details/angela_202612"
+            crossorigin="anonymous"> -->
+           <!-- PORTADAS FIJAS DE LOS VÍDEOS -->
+
+<img
+    id="portada1"
+    src="foto1.jpg"
+    crossorigin="anonymous">
+
+<img
+    id="portada2"
+    src="foto1.jpg"
+    crossorigin="anonymous">
+
+<img
+    id="portada3"
+    src="https://archive.org/services/img/Vidhor"
+    crossorigin="anonymous">
+
+<!-- FOTOGRAFÍAS -->
+
+<img
+    id="foto1"
+    src="foto1.jpg"
+    crossorigin="anonymous">
+
+<img
+    id="foto2" src="foto1.jpg"
+    crossorigin="anonymous">
+
+<a-asset-item
+    id="modelo-estatua"
+    src="estatua.glb">
+</a-asset-item>
+
+    </a-assets>
+
+
+    <!-- ==================================
+         ARQUITECTURA
+    =================================== -->
+
+    <!-- Suelo -->
+
+    <a-plane
+        rotation="-90 0 0"
+        width="26"
+        height="38"
+        position="0 0 0"
+        color="#77736e"
+        material="roughness: 0.85">
+    </a-plane>
+
+    <!-- Pared izquierda -->
+
+    <a-box
+        position="-13 4 0"
+        width="0.3"
+        height="8"
+        depth="38"
+        color="#e1ded8">
+    </a-box>
+
+    <!-- Pared derecha -->
+
+    <a-box
+        position="13 4 0"
+        width="0.3"
+        height="8"
+        depth="38"
+        color="#e1ded8">
+    </a-box>
+
+    <!-- Pared posterior -->
+
+    <a-box
+        position="0 4 -19"
+        width="26"
+        height="8"
+        depth="0.3"
+        color="#e1ded8">
+    </a-box>
+
+    <!-- Techo -->
+
+    <a-box
+        position="0 8 0"
+        width="26"
+        height="0.3"
+        depth="38"
+        color="#292929">
+    </a-box>
+
+
+    <!-- ==================================
+         LIENZOS DE LA PARED PRINCIPAL
+    =================================== -->
+
+
+    <!-- CUADRO 1: VIDEO VERTICAL 9:16 -->
+
+  <!--   <a-entity
+        position="-7 3.5 -18.72"
+        artwork-video
+        data-video="#video1">
+
+        <a-box
+            width="2.65"
+            height="4.75"
+            depth="0.16"
+            color="#181818">
+        </a-box>
+
+        <a-plane
+            position="0 0 0.09"
+            width="2.4"
+            height="4.5"
+            material="shader: flat; src: #video1; side: double">
+        </a-plane>
+
+    </a-entity> -->
+    <a-entity
+    position="-7 3.5 -18.72"
+    artwork-video="
+        video: #video1;
+        poster: #portada1-plano;
+        pantalla: #pantalla1">
+
+    <a-box
+        width="2.65"
+        height="4.75"
+        depth="0.16"
+        color="#181818">
+    </a-box>
+
+    <!-- Imagen fija -->
+   <!--  <a-plane
+        position="0 0 0.09"
+        width="2.4"
+        height="4.5"
+        material="shader: flat; src: #portada1"> -->
+        <a-plane
+    id="portada1-plano"
+    position="0 0 0.09"
+    width="2.4"
+    height="4.5"
+    material="shader: flat; src: #portada1">
+</a-plane>
+    </a-plane>
+
+    <!-- Vídeo -->
+    <a-plane
+        id="pantalla1"
+        visible="false"
+        position="0 0 0.10"
+        width="2.4"
+        height="4.5"
+        material="shader: flat; src: #video1">
+    </a-plane>
+
+</a-entity>
+
+
+    <!-- CUADRO 2: VIDEO VERTICAL 9:16 -->
+
+    <!-- <a-entity
+        position="7 3.5 -18.72"
+        artwork-video
+        data-video="#video2">
+
+        <a-box
+            width="2.65"
+            height="4.75"
+            depth="0.16"
+            color="#181818">
+        </a-box>
+
+        <a-plane
+            position="0 0 0.09"
+            width="2.4"
+            height="4.5"
+            material="shader: flat; src: #video2; side: double">
+        </a-plane>
+
+    </a-entity>
+ -->
+ <a-entity
+    position="7 3.5 -18.72"
+    artwork-video="
+        video: #video2;
+        poster: #portada2-plano;
+        pantalla: #pantalla2">
+
+    <a-box
+        width="2.65"
+        height="4.75"
+        depth="0.16"
+        color="#181818">
+    </a-box>
+
+    <a-plane
+        position="0 0 0.09"
+        width="2.4"
+        height="4.5"
+        material="shader: flat; src: #portada2">
+    </a-plane>
+
+    <a-plane
+        id="pantalla2"
+        visible="false"
+        position="0 0 0.10"
+        width="2.4"
+        height="4.5"
+        material="shader: flat; src: #video2">
+    </a-plane>
+
+</a-entity>
+
+    <!-- CUADRO 3: VIDEO HORIZONTAL 16:9 -->
+
+   <a-entity
+    id="cuadro-horizontal"
+    position="0 3.5 -18.72">
+
+        <a-box
+            width="5.8"
+            height="3.45"
+            depth="0.16"
+            color="#181818">
+        </a-box>
+
+   <!--      <a-plane
+    position="0 0 0.09"
+    width="5.55"
+    height="3.12"
+    color="#000000">
+</a-plane> -->
+<a-plane
+    position="0 0 0.09"
+    width="5.55"
+    height="3.12"
+    material="shader: flat; src: #portada3">
+</a-plane>
+
+    </a-entity>
+
+
+    <!-- ==================================
+         FOTOGRAFÍAS EN PAREDES LATERALES
+    =================================== -->
+
+
+    <!-- CUADRO 4: FOTOGRAFÍA VERTICAL -->
+
+    <a-entity
+        position="-12.72 3.5 -4"
+        rotation="0 90 0">
+
+        <a-box
+            width="2.65"
+            height="4.75"
+            depth="0.16"
+            color="#181818">
+        </a-box>
+
+        <a-plane
+            position="0 0 0.09"
+            width="2.4"
+            height="4.5"
+            material="shader: flat; src: #foto1; side: double">
+        </a-plane>
+
+    </a-entity>
+
+
+    <!-- CUADRO 5: FOTOGRAFÍA VERTICAL -->
+
+    <a-entity
+        position="12.72 3.5 4"
+        rotation="0 -90 0">
+
+        <a-box
+            width="2.65"
+            height="4.75"
+            depth="0.16"
+            color="#181818">
+        </a-box>
+
+        <a-plane
+            position="0 0 0.09"
+            width="2.4"
+            height="4.5"
+            material="shader: flat; src: #foto2; side: double">
+        </a-plane>
+
+    </a-entity>
+
+
+    <!-- ==================================
+         ILUMINACIÓN
+    =================================== -->
+
+    <a-entity
+        light="type: ambient; intensity: 0.65; color: #ffffff">
+    </a-entity>
+
+    <!-- Iluminación general -->
+
+    <a-entity
+        light="type: point; intensity: 0.8; distance: 30"
+        position="0 6 3">
+    </a-entity>
+
+    <!-- Focos de exposición -->
+
+    <a-entity
+        light="type: point; intensity: 1.1; distance: 12; color: #fff0dc"
+        position="-7 6 -14">
+    </a-entity>
+
+    <a-entity
+        light="type: point; intensity: 1.1; distance: 12; color: #fff0dc"
+        position="7 6 -14">
+    </a-entity>
+
+    <a-entity
+        light="type: point; intensity: 0.9; distance: 12; color: #fff0dc"
+        position="0 6 -12">
+    </a-entity>
+
+    <a-entity
+        light="type: point; intensity: 0.8; distance: 10"
+        position="-11 5 -4">
+    </a-entity>
+
+    <a-entity
+        light="type: point; intensity: 0.8; distance: 10"
+        position="11 5 4">
+    </a-entity>
+
+
+    <!-- ==================================
+         JUGADOR Y CÁMARA
+    =================================== -->
+
+    <a-entity
+        id="jugador"
+        position="0 0 14"
+        rotation="0 0 0"
+        mobile-walk>
+
+        <a-camera
+            position="0 1.6 0"
+            look-controls="
+                touchEnabled: false;
+                magicWindowTrackingEnabled: true"
+            touch-look>
+        </a-camera>
+
+    </a-entity>
+
+
+    <!-- CIELO -->
+
+    <a-sky color="#252525"></a-sky>
+    
+    <!-- Pedestal -->
+<a-cylinder
+    position="0 0.15 0"
+    radius="0.7"
+    height="0.3"
+    color="#d5d0c7">
+</a-cylinder>
+
+<!-- Estatua -->
+<a-entity
+    gltf-model="#modelo-estatua"
+    position="0 0.3 0"
+    scale="1 1 1"
+    shadow>
+</a-entity>
+
+</a-scene>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+    const escena = document.querySelector('a-scene');
+    const jugador = document.querySelector('#jugador');
+    const cuadro = document.querySelector('#cuadro-horizontal');
+    const camara = document.querySelector('#jugador a-camera');
+    const reproductor = document.getElementById(
+        'reproductor-horizontal'
+    );
+
+    const ANCHO = 555;
+    const ALTO = 312;
+
+    let activo = false;
+
+    // Resolver un sistema de ecuaciones de 8 incógnitas.
+    function resolverSistema(matriz, resultados) {
+
+        const n = resultados.length;
+
+        for (let i = 0; i < n; i++) {
+
+            let mayor = i;
+
+            for (let j = i + 1; j < n; j++) {
+                if (Math.abs(matriz[j][i]) >
+                    Math.abs(matriz[mayor][i])) {
+                    mayor = j;
+                }
+            }
+
+            [matriz[i], matriz[mayor]] =
+                [matriz[mayor], matriz[i]];
+
+            [resultados[i], resultados[mayor]] =
+                [resultados[mayor], resultados[i]];
+
+            const divisor = matriz[i][i];
+
+            if (Math.abs(divisor) < 0.0000001) {
+                return null;
+            }
+
+            for (let k = i; k < n; k++) {
+                matriz[i][k] /= divisor;
+            }
+
+            resultados[i] /= divisor;
+
+            for (let j = 0; j < n; j++) {
+
+                if (j === i) continue;
+
+                const factor = matriz[j][i];
+
+                for (let k = i; k < n; k++) {
+                    matriz[j][k] -=
+                        factor * matriz[i][k];
+                }
+
+                resultados[j] -=
+                    factor * resultados[i];
+            }
+        }
+
+        return resultados;
+    }
+
+    // Calcula la transformación de perspectiva.
+    function calcularPerspectiva(puntos) {
+
+        const origen = [
+            [0, 0],
+            [ANCHO, 0],
+            [ANCHO, ALTO],
+            [0, ALTO]
+        ];
+
+        const matriz = [];
+        const valores = [];
+
+        for (let i = 0; i < 4; i++) {
+
+            const x = origen[i][0];
+            const y = origen[i][1];
+
+            const X = puntos[i].x;
+            const Y = puntos[i].y;
+
+            matriz.push([
+                x, y, 1, 0, 0, 0,
+                -X * x, -X * y
+            ]);
+
+            valores.push(X);
+
+            matriz.push([
+                0, 0, 0, x, y, 1,
+                -Y * x, -Y * y
+            ]);
+
+            valores.push(Y);
+        }
+
+        return resolverSistema(matriz, valores);
+    }
+
+    function actualizarReproductor() {
+
+        if (!escena.hasLoaded ||
+            !jugador.object3D ||
+            !cuadro.object3D ||
+            !camara.components.camera) return;
+
+        const persona = jugador.object3D.position;
+        const obra = cuadro.object3D.position;
+
+        const distancia = Math.hypot(
+            obra.x - persona.x,
+            obra.z - persona.z
+        );
+
+        if (distancia > 7) {
+            reproductor.style.display = 'none';
+            return;
+        }
+
+        if (distancia >= 5.5 &&
+            reproductor.style.display === 'none') {
+            return;
+        }
+
+        const camara3D =
+            camara.components.camera.camera;
+
+        camara.object3D.updateMatrixWorld(true);
+        cuadro.object3D.updateMatrixWorld(true);
+
+        camara3D.updateMatrixWorld(true);
+
+        // Esquinas del lienzo horizontal.
+        const esquinas = [
+            [-2.775, 1.56, 0.095],
+            [ 2.775, 1.56, 0.095],
+            [ 2.775,-1.56, 0.095],
+            [-2.775,-1.56, 0.095]
+        ];
+
+        const puntos = [];
+
+        for (const esquina of esquinas) {
+
+            const punto = new THREE.Vector3(
+                esquina[0],
+                esquina[1],
+                esquina[2]
+            );
+
+            cuadro.object3D.localToWorld(punto);
+
+            punto.project(camara3D);
+
+            // El punto está detrás de la cámara.
+            if (punto.z < -1 || punto.z > 1) {
+                reproductor.style.display = 'none';
+                return;
+            }
+
+            puntos.push({
+                x: (punto.x + 1) *
+                    window.innerWidth / 2,
+
+                y: (1 - punto.y) *
+                    window.innerHeight / 2
+            });
+        }
+
+        const perspectiva =
+            calcularPerspectiva(puntos);
+
+        if (!perspectiva) {
+            reproductor.style.display = 'none';
+            return;
+        }
+
+        const [
+    a, d, g,
+    b, e, h,
+    c, f
+] = perspectiva;
+
+        reproductor.style.width = ANCHO + 'px';
+        reproductor.style.height = ALTO + 'px';
+
+        reproductor.style.transform =
+            `matrix3d(
+                ${a},${b},0,${c},
+                ${d},${e},0,${f},
+                0,0,1,0,
+                ${g},${h},0,1
+            )`;
+
+        reproductor.style.display = 'block';
+    }
+
+    escena.addEventListener('loaded', () => {
+
+        activo = true;
+
+        function animar() {
+
+            if (!activo) return;
+
+            actualizarReproductor();
+
+            requestAnimationFrame(animar);
+        }
+
+        animar();
+    });
+
+});
+</script>
+</body>
+</html>
