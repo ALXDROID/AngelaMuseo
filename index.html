@@ -1,11 +1,11 @@
-<!DOCTYPE HTML>
+
+<!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 
-<title>ARTSW VGALLERY</title>
-    
+<title>Galería Virtual 3D</title>
 
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 
@@ -79,8 +79,11 @@ a-scene, canvas {
     background: #777;
 }
 
-
-
+@media (pointer: fine) {
+    #controles-moviles {
+        display: none;
+    }
+}
 </style>
 
 <script>
@@ -226,7 +229,7 @@ AFRAME.registerComponent('touch-look', {
 AFRAME.registerComponent('mobile-walk', {
 
     schema: {
-        speed: { default: 7}
+        speed: { default: 3 }
     },
 
     init: function () {
@@ -284,13 +287,10 @@ AFRAME.registerComponent('mobile-walk', {
 
         const tiempo = Math.min(delta / 1000, 0.05);
 
-       const look = this.camera.components['look-controls'];
+        const yaw =
+            this.camera.object3D.rotation.y +
+            this.el.object3D.rotation.y;
 
-const yaw =
-    this.el.object3D.rotation.y +
-    (look && look.yawObject
-        ? look.yawObject.rotation.y
-        : 0);
         const adelanteX = -Math.sin(yaw);
         const adelanteZ = -Math.cos(yaw);
 
@@ -362,12 +362,11 @@ const yaw =
 // ======================================
 
 
-
 AFRAME.registerComponent('artwork-video', {
 
     schema: {
         distancia: { default: 5.5 },
-        salida: { default: '' },
+        salida: { default: 7 },
         video: { default: '' },
         poster: { default: '' },
         pantalla: { default: '' }
@@ -385,16 +384,11 @@ AFRAME.registerComponent('artwork-video', {
 
         if (this.video) {
 
-            this.video.playsInline = true;
             this.video.loop = false;
 
             this.video.addEventListener('ended', () => {
 
                 this.reproduciendo = false;
-
-                if (window.videoActivoGaleria === this) {
-                    window.videoActivoGaleria = null;
-                }
 
                 if (this.pantalla) {
                     this.pantalla.setAttribute('visible', false);
@@ -411,7 +405,6 @@ AFRAME.registerComponent('artwork-video', {
     tick: function () {
 
         if (!this.video || !this.jugador) return;
-        if (this.video.readyState < 2) return;
 
         const obra = this.el.object3D.getWorldPosition(
             new THREE.Vector3()
@@ -426,48 +419,42 @@ AFRAME.registerComponent('artwork-video', {
             obra.z - jugador.z
         );
 
-        // Al acercarse al cuadro, iniciar su reproducción.
+        // Al salir de la zona, reiniciar.
+        if (distancia >= this.data.salida) {
 
+            if (this.reproduciendo || this.yaReproducido) {
+
+                this.video.pause();
+
+                try {
+                    this.video.currentTime = 0;
+                } catch (e) {}
+
+                this.reproduciendo = false;
+                this.yaReproducido = false;
+
+                if (this.pantalla) {
+                    this.pantalla.setAttribute('visible', false);
+                }
+
+                if (this.poster) {
+                    this.poster.setAttribute('visible', true);
+                }
+            }
+
+            return;
+        }
+
+        // Al acercarse, reproducir una sola vez.
         if (
             distancia <= this.data.distancia &&
             !this.reproduciendo &&
             !this.yaReproducido
         ) {
 
-            // Detener el video anterior, si existe.
-
-            const anterior = window.videoActivoGaleria;
-
-            if (anterior && anterior !== this) {
-
-                anterior.video.pause();
-                anterior.video.currentTime = 0;
-
-                anterior.reproduciendo = false;
-                anterior.yaReproducido = true;
-
-                if (anterior.pantalla) {
-                    anterior.pantalla.setAttribute('visible', false);
-                }
-
-                if (anterior.poster) {
-                    anterior.poster.setAttribute('visible', true);
-                }
-            }
-
-            // Registrar este como el video activo.
-
-            window.videoActivoGaleria = this;
             this.yaReproducido = true;
 
             this.video.play().then(() => {
-
-                // Comprobar que ningún otro video lo haya reemplazado.
-
-                if (window.videoActivoGaleria !== this) {
-                    this.video.pause();
-                    return;
-                }
 
                 this.reproduciendo = true;
 
@@ -479,20 +466,9 @@ AFRAME.registerComponent('artwork-video', {
                     this.pantalla.setAttribute('visible', true);
                 }
 
-            }).catch((error) => {
-
-                if (window.videoActivoGaleria === this) {
-                    window.videoActivoGaleria = null;
-                }
+            }).catch(() => {
 
                 this.yaReproducido = false;
-                this.reproduciendo = false;
-
-                console.warn(
-                    '[Galería] Error de reproducción:',
-                    this.video.id,
-                    error
-                );
 
             });
         }
@@ -528,7 +504,8 @@ AFRAME.registerComponent('artwork-video', {
 <div id="reproductor-horizontal">
     <iframe
         src="https://archive.org/embed/Vidhor/20261212_064843_0000.mp4"
-        allow="autoplay; fullscreen">
+        allow="autoplay; fullscreen"
+        allowfullscreen>
     </iframe>
 </div>
 
@@ -547,19 +524,19 @@ AFRAME.registerComponent('artwork-video', {
         <video
             id="video1"
             src="video1.mp4"
-            preload="auto"
+            preload="metadata"
             playsinline
             webkit-playsinline
-            >
+            crossorigin="anonymous">
         </video>
 
         <video
             id="video2"
-            src="video3.mp4"
-            preload="auto"
+            src="video2.mp4"
+            preload="metadata"
             playsinline
             webkit-playsinline
-            >
+            crossorigin="anonymous">
         </video>
 
       <!--   <video
@@ -598,8 +575,8 @@ AFRAME.registerComponent('artwork-video', {
 
 <img
     id="portada3"
-    src="prznt.png"
-    crossorigin="anonymous"> 
+    src="https://archive.org/services/img/Vidhor"
+    crossorigin="anonymous">
 
 <!-- FOTOGRAFÍAS -->
 
@@ -611,6 +588,11 @@ AFRAME.registerComponent('artwork-video', {
 <img
     id="foto2" src="foto1.jpg"
     crossorigin="anonymous">
+
+<a-asset-item
+    id="modelo-estatua"
+    src="estatua.glb">
+</a-asset-item>
 
     </a-assets>
 
@@ -725,7 +707,7 @@ AFRAME.registerComponent('artwork-video', {
     height="4.5"
     material="shader: flat; src: #portada1">
 </a-plane>
-    
+    </a-plane>
 
     <!-- Vídeo -->
     <a-plane
@@ -942,6 +924,22 @@ AFRAME.registerComponent('artwork-video', {
     <!-- CIELO -->
 
     <a-sky color="#252525"></a-sky>
+    
+    <!-- Pedestal -->
+<a-cylinder
+    position="0 0.15 0"
+    radius="0.7"
+    height="0.3"
+    color="#d5d0c7">
+</a-cylinder>
+
+<!-- Estatua -->
+<a-entity
+    gltf-model="#modelo-estatua"
+    position="0 0.3 0"
+    scale="1 1 1"
+    shadow>
+</a-entity>
 
 </a-scene>
 <script>
