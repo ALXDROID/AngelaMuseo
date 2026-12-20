@@ -1,7 +1,5 @@
 AFRAME.registerComponent('touch-look', {
-
     init: function () {
-
         this.canvas = null;
         this.pointerActivo = null;
 
@@ -425,46 +423,51 @@ AFRAME.registerComponent('artwork-video', {
 
     init: function () {
 
-        this.jugador =
-            document.querySelector('#jugador');
-
-        this.video =
-            document.querySelector(this.data.video);
-
-        this.poster =
-            document.querySelector(this.data.poster);
-
-        this.pantalla =
-            document.querySelector(this.data.pantalla);
+        this.jugador = document.querySelector('#jugador');
+        this.video = document.querySelector(this.data.video);
+        this.poster = document.querySelector(this.data.poster);
+        this.pantalla = document.querySelector(this.data.pantalla);
 
         this.dentro = false;
         this.reproduciendo = false;
         this.solicitudPendiente = false;
 
         if (!this.video) {
-            console.warn(
-                '[Galería] No se encontró el video:',
-                this.data.video
-            );
+            console.error('[Galería] No se encontró:', this.data.video);
             return;
         }
 
+        this.video.muted = true;
         this.video.playsInline = true;
         this.video.loop = false;
 
-        // El HTML ya declara muted.
-        // Se conserva para permitir reproducción automática.
+        // Cuando el vídeo termina de cargar, intentar reproducir.
+        this.onCanPlay = () => {
+            this.intentarReproducir();
+        };
 
-        // Detener este video y restaurar su portada.
+        this.video.addEventListener('canplay', this.onCanPlay);
+
+        // Restaurar la portada.
+        this.restaurar = () => {
+
+            if (this.pantalla) {
+                this.pantalla.setAttribute('visible', false);
+            }
+
+            if (this.poster) {
+                this.poster.setAttribute('visible', true);
+            }
+        };
+
+        // Detener una obra.
         this.detener = () => {
 
             this.video.pause();
 
             try {
                 this.video.currentTime = 0;
-            } catch (error) {
-                // El video puede no estar preparado todavía.
-            }
+            } catch (e) {}
 
             this.reproduciendo = false;
             this.solicitudPendiente = false;
@@ -477,20 +480,13 @@ AFRAME.registerComponent('artwork-video', {
                 window.videoSolicitudGaleria = null;
             }
 
-            if (this.pantalla) {
-                this.pantalla.setAttribute('visible', false);
-            }
-
-            if (this.poster) {
-                this.poster.setAttribute('visible', true);
-            }
+            this.restaurar();
         };
 
-        // El video terminó: no reiniciarlo automáticamente.
+        // Cuando termina el vídeo.
         this.onEnded = () => {
 
             this.video.pause();
-
             this.video.currentTime = 0;
 
             this.reproduciendo = false;
@@ -500,89 +496,42 @@ AFRAME.registerComponent('artwork-video', {
                 window.videoActivoGaleria = null;
             }
 
-            if (this.pantalla) {
-                this.pantalla.setAttribute('visible', false);
-            }
-
-            if (this.poster) {
-                this.poster.setAttribute('visible', true);
-            }
+            this.restaurar();
         };
 
-        this.video.addEventListener(
-            'ended',
-            this.onEnded
-        );
+        this.video.addEventListener('ended', this.onEnded);
+
+        // Detectar errores reales de carga.
+        this.onError = () => {
+            console.error(
+                '[Galería] Error cargando vídeo:',
+                this.video.id,
+                this.video.error
+            );
+        };
+
+        this.video.addEventListener('error', this.onError);
     },
 
-    tick: function () {
+    intentarReproducir: function () {
 
-        if (!this.video || !this.jugador) return;
-
-        // Posiciones globales
-        const obra = this.el.object3D.getWorldPosition(
-            new THREE.Vector3()
-        );
-
-        const jugador = this.jugador.object3D.getWorldPosition(
-            new THREE.Vector3()
-        );
-
-        const distancia = Math.hypot(
-            obra.x - jugador.x,
-            obra.z - jugador.z
-        );
-
-        const estaDentro =
-            distancia <= this.data.distancia;
-
-        // Entrar en la zona por primera vez.
-        if (estaDentro && !this.dentro) {
-
-            this.dentro = true;
-            this.solicitudPendiente = true;
-
-            // Esta es la última obra a la que se acercó el jugador.
-            window.videoSolicitudGaleria = this;
-        }
-
-        // Salir de la zona.
-        if (!estaDentro && this.dentro) {
-
-            this.dentro = false;
-
-            if (window.videoSolicitudGaleria === this) {
-                window.videoSolicitudGaleria = null;
-            }
-
-            // IMPORTANTE:
-            // Alejarse NO detiene un video que ya está reproduciéndose.
-            // Solo cancela una solicitud que todavía no había comenzado.
-            if (this.solicitudPendiente) {
-                this.solicitudPendiente = false;
-            }
-        }
-
-        // No hay nada que iniciar.
         if (!this.solicitudPendiente) return;
+        if (!this.dentro) return;
 
-        // Otra obra recibió una solicitud más reciente.
         if (window.videoSolicitudGaleria !== this) return;
 
-        // Esperar a que el video esté preparado.
+        // Esperar a que haya datos suficientes.
         if (this.video.readyState < 2) return;
 
-        // Consumir la solicitud para evitar dobles inicios.
         this.solicitudPendiente = false;
 
-        // Detener la obra anterior.
+        // Detener el vídeo anterior.
         const anterior = window.videoActivoGaleria;
 
         if (anterior && anterior !== this) {
             anterior.detener();
         }
 
-        // Activar esta obra.
         window.videoActivoGaleria = this;
         window.videoSolicitudGaleria = null;
 
@@ -598,8 +547,6 @@ AFRAME.registerComponent('artwork-video', {
 
         this.video.play().then(() => {
 
-            // Si otra obra tomó el control durante la carga,
-            // no permitir que este video continúe.
             if (window.videoActivoGaleria !== this) {
                 this.video.pause();
                 return;
@@ -607,7 +554,9 @@ AFRAME.registerComponent('artwork-video', {
 
             this.reproduciendo = true;
 
-        }).catch((error) => {
+            console.log('[Galería] Reproduciendo:', this.video.id);
+
+        }).catch(error => {
 
             if (window.videoActivoGaleria === this) {
                 window.videoActivoGaleria = null;
@@ -615,27 +564,75 @@ AFRAME.registerComponent('artwork-video', {
 
             this.reproduciendo = false;
 
-            if (this.pantalla) {
-                this.pantalla.setAttribute('visible', false);
-            }
+            this.restaurar();
 
-            if (this.poster) {
-                this.poster.setAttribute('visible', true);
-            }
-
-            console.warn(
-                '[Galería] Error de reproducción:',
+            console.error(
+                '[Galería] No se pudo reproducir:',
                 this.video.id,
                 error
             );
         });
     },
 
+    tick: function () {
+
+        if (!this.video || !this.jugador) return;
+
+        const obra = this.el.object3D.getWorldPosition(
+            new THREE.Vector3()
+        );
+
+        const jugador = this.jugador.object3D.getWorldPosition(
+            new THREE.Vector3()
+        );
+
+        const distancia = Math.hypot(
+            obra.x - jugador.x,
+            obra.z - jugador.z
+        );
+
+        const estaDentro = distancia <= this.data.distancia;
+
+        // Entrada a la zona.
+        if (estaDentro && !this.dentro) {
+
+            this.dentro = true;
+            this.solicitudPendiente = true;
+
+            window.videoSolicitudGaleria = this;
+
+            this.intentarReproducir();
+        }
+
+        // Salida de la zona.
+        if (!estaDentro && this.dentro) {
+
+            this.dentro = false;
+
+            if (window.videoSolicitudGaleria === this) {
+                window.videoSolicitudGaleria = null;
+            }
+
+            // No detener un vídeo que ya está reproduciéndose.
+            this.solicitudPendiente = false;
+        }
+    },
+
     remove: function () {
+
+        this.video?.removeEventListener(
+            'canplay',
+            this.onCanPlay
+        );
 
         this.video?.removeEventListener(
             'ended',
             this.onEnded
+        );
+
+        this.video?.removeEventListener(
+            'error',
+            this.onError
         );
 
         if (window.videoActivoGaleria === this) {
@@ -646,5 +643,7 @@ AFRAME.registerComponent('artwork-video', {
             window.videoSolicitudGaleria = null;
         }
     }
+
+});
 
 });
