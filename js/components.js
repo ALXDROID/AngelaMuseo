@@ -645,5 +645,3 @@ AFRAME.registerComponent('artwork-video', {
     }
 
 });
-
-});
