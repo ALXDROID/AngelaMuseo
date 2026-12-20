@@ -1209,10 +1209,10 @@ document.addEventListener('DOMContentLoaded', () => {
             obra.z - persona.z
         );
 
-//        if (distancia > 7) {
-  //          reproductor.style.display = 'none';
-    //        return;
-      //  }
+        if (distancia > 10) {
+            reproductor.style.display = 'none';
+            return;
+        }
 
         if (distancia >= 5.5 &&
             reproductor.style.display === 'none') {
