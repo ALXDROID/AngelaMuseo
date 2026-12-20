@@ -1,0 +1,405 @@
+<!DOCTYPE HTML>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+
+<title>To Angela</title>
+
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
+<script src="js/components.js"></script>
+<link rel="stylesheet" href="css/style.css">
+
+
+</head>
+
+<body>
+
+<!-- ==================================
+     CONTROLES MÓVILES
+=================================== -->
+
+<div id="controles-moviles">
+
+    <button class="flecha" data-move="forward">▲</button>
+
+    <div class="fila-flechas">
+
+        <button class="flecha" data-move="left">◀</button>
+
+        <button class="flecha" data-move="backward">▼</button>
+
+        <button class="flecha" data-move="right">▶</button>
+
+    </div>
+
+</div>
+
+
+<div id="reproductor-horizontal">
+    <iframe
+        src="https://archive.org/embed/Vidhor/20261212_064843_0000.mp4"
+        allow="autoplay; fullscreen">
+    </iframe>
+</div>
+
+<!-- ==================================
+     RECURSOS MULTIMEDIA
+=================================== -->
+
+<a-scene
+    background="color: #252525"
+    renderer="colorManagement: true; antialias: true">
+
+    <a-assets timeout="15000">
+
+        <!-- VÍDEOS: sustituir por URL directas -->
+
+        <video
+            id="video1"
+            src="media/videos/video1.mp4"
+            preload="auto"
+            playsinline
+            webkit-playsinline
+            >
+        </video>
+
+        <video
+            id="video2"
+            src="media/videos/video2.mp4"
+            preload="auto"
+            playsinline
+            webkit-playsinline
+            >
+        </video>
+
+      
+           <!-- PORTADAS FIJAS DE LOS VÍDEOS -->
+
+<img
+    id="portada1"
+    src="media/images/foto1.jpg"
+    crossorigin="anonymous">
+
+<img
+    id="portada2"
+    src="media/images/foto1.jpg"
+    crossorigin="anonymous">
+
+<img
+    id="portada3"
+    src="media/images/prznt.png"
+    crossorigin="anonymous"> 
+
+<!-- FOTOGRAFÍAS -->
+
+<img
+    id="foto1"
+    src="media/images/foto1.jpg"
+    crossorigin="anonymous">
+
+<img
+    id="foto2" src="media/images/foto1.jpg"
+    crossorigin="anonymous">
+
+<a-asset-item
+    id="modelo-estatua"
+    src="media/models/estatua.glb">
+</a-asset-item>
+
+    </a-assets>
+
+
+    <!-- ==================================
+         ARQUITECTURA
+    =================================== -->
+
+    <!-- Suelo -->
+
+    <a-plane
+        rotation="-90 0 0"
+        width="26"
+        height="38"
+        position="0 0 0"
+        color="#77736e"
+        material="roughness: 0.85">
+    </a-plane>
+
+    <!-- Pared izquierda -->
+
+    <a-box
+        position="-13 4 0"
+        width="0.3"
+        height="8"
+        depth="38"
+        color="#e1ded8">
+    </a-box>
+
+    <!-- Pared derecha -->
+
+    <a-box
+        position="13 4 0"
+        width="0.3"
+        height="8"
+        depth="38"
+        color="#e1ded8">
+    </a-box>
+
+    <!-- Pared posterior -->
+
+    <a-box
+        position="0 4 -19"
+        width="26"
+        height="8"
+        depth="0.3"
+        color="#e1ded8">
+    </a-box>
+
+    <!-- Techo -->
+
+    <a-box
+        position="0 8 0"
+        width="26"
+        height="0.3"
+        depth="38"
+        color="#292929">
+    </a-box>
+
+
+   
+    <a-entity
+    position="-7 3.5 -18.72"
+    artwork-video="
+        video: #video1;
+        poster: #portada1-plano;
+        pantalla: #pantalla1">
+
+    <a-box
+        width="2.65"
+        height="4.75"
+        depth="0.16"
+        color="#181818">
+    </a-box>
+
+    
+        <a-plane
+    id="portada1-plano"
+    position="0 0 0.09"
+    width="2.4"
+    height="4.5"
+    material="shader: flat; src: #portada1">
+</a-plane>
+    
+
+    <!-- Vídeo -->
+    <a-plane
+        id="pantalla1"
+        visible="false"
+        position="0 0 0.10"
+        width="2.4"
+        height="4.5"
+        material="shader: flat; src: #video1">
+    </a-plane>
+
+</a-entity>
+
+
+   
+ <a-entity
+    position="7 3.5 -18.72"
+    artwork-video="
+        video: #video2;
+        poster: #portada2-plano;
+        pantalla: #pantalla2">
+
+    <a-box
+        width="2.65"
+        height="4.75"
+        depth="0.16"
+        color="#181818">
+    </a-box>
+
+    <a-plane
+        position="0 0 0.09"
+        width="2.4"
+        height="4.5"
+        material="shader: flat; src: #portada2">
+    </a-plane>
+
+    <a-plane
+        id="pantalla2"
+        visible="false"
+        position="0 0 0.10"
+        width="2.4"
+        height="4.5"
+        material="shader: flat; src: #video2">
+    </a-plane>
+
+</a-entity>
+
+    <!-- CUADRO 3: VIDEO HORIZONTAL 16:9 -->
+
+   <a-entity
+    id="cuadro-horizontal"
+    position="0 3.5 -18.72">
+
+        <a-box
+            width="5.8"
+            height="3.45"
+            depth="0.16"
+            color="#181818">
+        </a-box>
+
+  
+<a-plane
+    position="0 0 0.09"
+    width="5.55"
+    height="3.12"
+    material="shader: flat; src: #portada3">
+</a-plane>
+
+    </a-entity>
+
+
+    <!-- ==================================
+         FOTOGRAFÍAS EN PAREDES LATERALES
+    =================================== -->
+
+
+    <!-- CUADRO 4: FOTOGRAFÍA VERTICAL -->
+
+    <a-entity
+        position="-12.72 3.5 -4"
+        rotation="0 90 0">
+
+        <a-box
+            width="2.65"
+            height="4.75"
+            depth="0.16"
+            color="#181818">
+        </a-box>
+
+        <a-plane
+            position="0 0 0.09"
+            width="2.4"
+            height="4.5"
+            material="shader: flat; src: #foto1; side: double">
+        </a-plane>
+
+    </a-entity>
+
+
+    <!-- CUADRO 5: FOTOGRAFÍA VERTICAL -->
+
+    <a-entity
+        position="12.72 3.5 4"
+        rotation="0 -90 0">
+
+        <a-box
+            width="2.65"
+            height="4.75"
+            depth="0.16"
+            color="#181818">
+        </a-box>
+
+        <a-plane
+            position="0 0 0.09"
+            width="2.4"
+            height="4.5"
+            material="shader: flat; src: #foto2; side: double">
+        </a-plane>
+
+    </a-entity>
+
+
+    <!-- ==================================
+         ILUMINACIÓN
+    =================================== -->
+
+    <a-entity
+        light="type: ambient; intensity: 0.65; color: #ffffff">
+    </a-entity>
+
+    <!-- Iluminación general -->
+
+    <a-entity
+        light="type: point; intensity: 0.8; distance: 30"
+        position="0 6 3">
+    </a-entity>
+
+    <!-- Focos de exposición -->
+
+    <a-entity
+        light="type: point; intensity: 1.1; distance: 12; color: #fff0dc"
+        position="-7 6 -14">
+    </a-entity>
+
+    <a-entity
+        light="type: point; intensity: 1.1; distance: 12; color: #fff0dc"
+        position="7 6 -14">
+    </a-entity>
+
+    <a-entity
+        light="type: point; intensity: 0.9; distance: 12; color: #fff0dc"
+        position="0 6 -12">
+    </a-entity>
+
+    <a-entity
+        light="type: point; intensity: 0.8; distance: 10"
+        position="-11 5 -4">
+    </a-entity>
+
+    <a-entity
+        light="type: point; intensity: 0.8; distance: 10"
+        position="11 5 4">
+    </a-entity>
+
+
+    <!-- ==================================
+         JUGADOR Y CÁMARA
+    =================================== -->
+
+    <a-entity
+        id="jugador"
+        position="0 0 14"
+        rotation="0 0 0"
+        mobile-walk>
+
+        <a-camera
+            position="0 1.6 0"
+            wasd-controls="enabled: false"
+            look-controls="
+                touchEnabled: false;
+                magicWindowTrackingEnabled: true"
+            touch-look>
+        </a-camera>
+
+    </a-entity>
+
+
+    <!-- CIELO -->
+
+    <a-sky color="#252525"></a-sky>
+    
+    <!-- Pedestal -->
+<a-cylinder
+    position="0 0.15 0"
+    radius="0.7"
+    height="0.3"
+    color="#d5d0c7">
+</a-cylinder>
+
+<!-- Estatua -->
+<a-entity
+    gltf-model="#modelo-estatua"
+    position="0 0.3 0"
+    scale="1 1 1"
+    shadow>
+</a-entity>
+
+</a-scene>
+<script src="js/gallery.js"></script>
+
+
+</body>
+</html>
