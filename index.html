@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 
-<title>Galería Virtual 3D</title>
+<title>Proyecto ANGIE</title>
 
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 
@@ -78,11 +78,11 @@ a-scene, canvas {
     background: #777;
 }
 
-@media (pointer: fine) {
+/*@media (pointer: fine) {
     #controles-moviles {
         display: none;
     }
-}
+}*/
 </style>
 
 <script>
@@ -225,10 +225,11 @@ AFRAME.registerComponent('touch-look', {
 // MOVIMIENTO DEL JUGADOR
 // ======================================
 
+
 AFRAME.registerComponent('mobile-walk', {
 
     schema: {
-        speed: { default: 3 }
+        speed: { default: 7 }
     },
 
     init: function () {
@@ -240,43 +241,146 @@ AFRAME.registerComponent('mobile-walk', {
             right: false
         };
 
+        this.teclado = {
+            forward: false,
+            backward: false,
+            left: false,
+            right: false
+        };
+
         this.camera = document.querySelector(
             '#jugador a-camera'
         );
 
-        this.teclado = {};
+        // ======================================
+        // MAPEO DEL TECLADO
+        // ======================================
 
-        window.addEventListener('keydown', e => {
-            this.teclado[e.key.toLowerCase()] = true;
-        });
+        this.mapaTeclas = {
+            'w': 'forward',
+            'arrowup': 'forward',
 
-        window.addEventListener('keyup', e => {
-            this.teclado[e.key.toLowerCase()] = false;
-        });
+            's': 'backward',
+            'arrowdown': 'backward',
+
+            'a': 'left',
+            'arrowleft': 'left',
+
+            'd': 'right',
+            'arrowright': 'right'
+        };
+
+        this.onKeyDown = (e) => {
+
+            const direccion =
+                this.mapaTeclas[e.key.toLowerCase()];
+
+            if (!direccion) return;
+
+            e.preventDefault();
+
+            this.teclado[direccion] = true;
+        };
+
+        this.onKeyUp = (e) => {
+
+            const direccion =
+                this.mapaTeclas[e.key.toLowerCase()];
+
+            if (!direccion) return;
+
+            e.preventDefault();
+
+            this.teclado[direccion] = false;
+        };
+
+        window.addEventListener(
+            'keydown',
+            this.onKeyDown
+        );
+
+        window.addEventListener(
+            'keyup',
+            this.onKeyUp
+        );
+
+        // ======================================
+        // EVITAR MOVIMIENTO ATASCADO
+        // ======================================
+
+        this.limpiarTeclado = () => {
+
+            Object.keys(this.teclado).forEach(
+                direccion => {
+                    this.teclado[direccion] = false;
+                }
+            );
+        };
+
+        window.addEventListener(
+            'blur',
+            this.limpiarTeclado
+        );
+
+        document.addEventListener(
+            'visibilitychange',
+            () => {
+                if (document.hidden) {
+                    this.limpiarTeclado();
+                }
+            }
+        );
+
+        // ======================================
+        // BOTONES TÁCTILES
+        // ======================================
+
+        this.botones = [];
 
         document.querySelectorAll('[data-move]')
             .forEach(boton => {
 
                 const direccion = boton.dataset.move;
 
-                boton.addEventListener(
-                    'pointerdown', e => {
+                const presionar = (e) => {
 
-                        e.preventDefault();
+                    e.preventDefault();
 
-                        boton.setPointerCapture(e.pointerId);
+                    boton.setPointerCapture(e.pointerId);
 
-                        this.movimientos[direccion] = true;
-                    }
-                );
+                    this.movimientos[direccion] = true;
+                };
 
-                const detener = () => {
+                const soltar = () => {
+
                     this.movimientos[direccion] = false;
                 };
 
-                boton.addEventListener('pointerup', detener);
-                boton.addEventListener('pointercancel', detener);
-                boton.addEventListener('lostpointercapture', detener);
+                boton.addEventListener(
+                    'pointerdown',
+                    presionar
+                );
+
+                boton.addEventListener(
+                    'pointerup',
+                    soltar
+                );
+
+                boton.addEventListener(
+                    'pointercancel',
+                    soltar
+                );
+
+                boton.addEventListener(
+                    'lostpointercapture',
+                    soltar
+                );
+
+                this.botones.push({
+                    boton,
+                    presionar,
+                    soltar
+                });
             });
     },
 
@@ -286,9 +390,14 @@ AFRAME.registerComponent('mobile-walk', {
 
         const tiempo = Math.min(delta / 1000, 0.05);
 
+        const look =
+            this.camera.components['look-controls'];
+
         const yaw =
-            this.camera.object3D.rotation.y +
-            this.el.object3D.rotation.y;
+            this.el.object3D.rotation.y +
+            (look && look.yawObject
+                ? look.yawObject.rotation.y
+                : 0);
 
         const adelanteX = -Math.sin(yaw);
         const adelanteZ = -Math.cos(yaw);
@@ -299,39 +408,54 @@ AFRAME.registerComponent('mobile-walk', {
         let avanzar = 0;
         let lateral = 0;
 
-        // Teclado
+        // ======================================
+        // TECLADO Y BOTONES UNIFICADOS
+        // ======================================
 
-        if (this.teclado['w'] ||
-            this.teclado['arrowup']) avanzar++;
+        if (
+            this.teclado.forward ||
+            this.movimientos.forward
+        ) avanzar++;
 
-        if (this.teclado['s'] ||
-            this.teclado['arrowdown']) avanzar--;
+        if (
+            this.teclado.backward ||
+            this.movimientos.backward
+        ) avanzar--;
 
-        if (this.teclado['d'] ||
-            this.teclado['arrowright']) lateral++;
+        if (
+            this.teclado.right ||
+            this.movimientos.right
+        ) lateral++;
 
-        if (this.teclado['a'] ||
-            this.teclado['arrowleft']) lateral--;
+        if (
+            this.teclado.left ||
+            this.movimientos.left
+        ) lateral--;
 
-        // Botones táctiles
+        // ======================================
+        // NORMALIZAR MOVIMIENTO DIAGONAL
+        // ======================================
 
-        if (this.movimientos.forward) avanzar++;
-        if (this.movimientos.backward) avanzar--;
-        if (this.movimientos.right) lateral++;
-        if (this.movimientos.left) lateral--;
-
-        // Normalizar movimiento diagonal
-
-        const magnitud = Math.hypot(avanzar, lateral);
+        const magnitud = Math.hypot(
+            avanzar,
+            lateral
+        );
 
         if (magnitud > 1) {
+
             avanzar /= magnitud;
             lateral /= magnitud;
         }
 
-        const velocidad = this.data.speed * tiempo;
+        // ======================================
+        // APLICAR MOVIMIENTO
+        // ======================================
 
-        const posicion = this.el.object3D.position;
+        const velocidad =
+            this.data.speed * tiempo;
+
+        const posicion =
+            this.el.object3D.position;
 
         posicion.x += (
             adelanteX * avanzar +
@@ -343,18 +467,33 @@ AFRAME.registerComponent('mobile-walk', {
             derechaZ * lateral
         ) * velocidad;
 
-        // Límites de la galería
+       // ======================================
+// LÍMITES FÍSICOS DEL MUSEO
+// ======================================
 
-        posicion.x = Math.max(
-            -11.5, Math.min(11.5, posicion.x)
-        );
+const margen = 0.8;
 
-        posicion.z = Math.max(
-            -17, Math.min(17, posicion.z)
-        );
-    }
-});
+// Límites interiores de las paredes
 
+const limiteIzquierdo = -13 + margen;
+const limiteDerecho = 13 - margen;
+
+const limitePosterior = -19 + margen;
+const limiteFrontal = 19 - margen;
+
+// Impedir que el jugador atraviese las paredes
+
+posicion.x = THREE.MathUtils.clamp(
+    posicion.x,
+    limiteIzquierdo,
+    limiteDerecho
+);
+
+posicion.z = THREE.MathUtils.clamp(
+    posicion.z,
+    limitePosterior,
+    limiteFrontal
+);
 
 // ======================================
 // REPRODUCCIÓN DE VÍDEOS POR PROXIMIDAD
