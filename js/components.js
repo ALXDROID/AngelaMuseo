@@ -437,7 +437,7 @@ AFRAME.registerComponent('artwork-video', {
             return;
         }
 
-        this.video.muted = true;
+       // this.video.muted = true;
         this.video.playsInline = true;
         this.video.loop = false;
 
