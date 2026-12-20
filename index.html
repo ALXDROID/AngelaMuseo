@@ -3,14 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-
+<link rel="stylesheet" href="css/style.css">
 <title>To Angela</title>
-
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="js/components.js"></script>
-<link rel="stylesheet" href="css/style.css">
-
-
 </head>
 
 <body>
@@ -59,6 +55,7 @@
             id="video1"
             src="media/videos/video1.mp4"
             preload="auto"
+           muted
             playsinline
             webkit-playsinline
             >
@@ -68,6 +65,7 @@
             id="video2"
             src="media/videos/video2.mp4"
             preload="auto"
+             muted
             playsinline
             webkit-playsinline
             >
@@ -220,6 +218,7 @@
     </a-box>
 
     <a-plane
+         id="portada2-plano"
         position="0 0 0.09"
         width="2.4"
         height="4.5"
