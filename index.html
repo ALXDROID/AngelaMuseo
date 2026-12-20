@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 
-<title>Proyecto ANGELA</title>
+<title>Proyecto ANGEL</title>
 
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 
@@ -403,7 +403,10 @@ const yaw =
         const velocidad = this.data.speed * tiempo;
 
         const posicion = this.el.object3D.position;
-
+console.log(
+    'X:', posicion.x,
+    'Z:', posicion.z
+);
  //       posicion.x += (
    //         adelanteX * avanzar +
      //       derechaX * lateral
