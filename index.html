@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 
-<title>Proyecto ANGIE</title>
+<title>Proyecto ANGELA</title>
 
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 
@@ -244,15 +244,65 @@ AFRAME.registerComponent('mobile-walk', {
             '#jugador a-camera'
         );
 
-        this.teclado = {};
+       // this.teclado = {};
 
-        window.addEventListener('keydown', e => {
-            this.teclado[e.key.toLowerCase()] = true;
-        });
+        //window.addEventListener('keydown', e => {
+          //  this.teclado[e.key.toLowerCase()] = true;
+        //});
 
-        window.addEventListener('keyup', e => {
-            this.teclado[e.key.toLowerCase()] = false;
-        });
+       // window.addEventListener('keyup', e => {
+         //   this.teclado[e.key.toLowerCase()] = false;
+        //});
+  // Teclas activas
+        this.teclado = new Set();
+
+        // Capturar teclado
+        this.onKeyDown = (e) => {
+
+            const permitidas = [
+                'ArrowUp',
+                'ArrowDown',
+                'ArrowLeft',
+                'ArrowRight',
+                'KeyW',
+                'KeyS',
+                'KeyA',
+                'KeyD'
+            ];
+
+            if (!permitidas.includes(e.code)) return;
+
+            // Evitar comportamiento del navegador
+            e.preventDefault();
+            e.stopPropagation();
+
+            this.teclado.add(e.code);
+        };
+
+        this.onKeyUp = (e) => {
+
+            this.teclado.delete(e.code);
+        };
+
+        this.onBlur = () => {
+            this.teclado.clear();
+        };
+
+        window.addEventListener(
+            'keydown',
+            this.onKeyDown,
+            { passive: false }
+        );
+
+        window.addEventListener(
+            'keyup',
+            this.onKeyUp
+        );
+
+        window.addEventListener(
+            'blur',
+            this.onBlur
+        );
 
         document.querySelectorAll('[data-move]')
             .forEach(boton => {
@@ -303,18 +353,36 @@ const yaw =
         let lateral = 0;
 
         // Teclado
+ if (
+            this.teclado.has('ArrowUp') ||
+            this.teclado.has('KeyW')
+        ) avanzar++;
 
-        if (this.teclado['w'] ||
-            this.teclado['arrowup']) avanzar++;
+        if (
+            this.teclado.has('ArrowDown') ||
+            this.teclado.has('KeyS')
+        ) avanzar--;
 
-        if (this.teclado['s'] ||
-            this.teclado['arrowdown']) avanzar--;
+        if (
+            this.teclado.has('ArrowRight') ||
+            this.teclado.has('KeyD')
+        ) lateral++;
 
-        if (this.teclado['d'] ||
-            this.teclado['arrowright']) lateral++;
+        if (
+            this.teclado.has('ArrowLeft') ||
+            this.teclado.has('KeyA')
+        ) lateral--;
+      //  if (this.teclado['w'] ||
+        //    this.teclado['arrowup']) avanzar++;
+//
+  //      if (this.teclado['s'] ||
+    //        this.teclado['arrowdown']) avanzar--;
+//
+   //     if (this.teclado['d'] ||
+  //        this.teclado['arrowright']) lateral++;
 
-        if (this.teclado['a'] ||
-            this.teclado['arrowleft']) lateral--;
+    //    if (this.teclado['a'] ||
+      //      this.teclado['arrowleft']) lateral--;
 
         // Botones táctiles
 
@@ -336,28 +404,75 @@ const yaw =
 
         const posicion = this.el.object3D.position;
 
-        posicion.x += (
+ //       posicion.x += (
+   //         adelanteX * avanzar +
+     //       derechaX * lateral
+       // ) * velocidad;
+//
+  //      posicion.z += (
+    //        adelanteZ * avanzar +
+      //      derechaZ * lateral
+        //) * velocidad;
+let nuevaX = posicion.x + (
             adelanteX * avanzar +
             derechaX * lateral
         ) * velocidad;
 
-        posicion.z += (
+        let nuevaZ = posicion.z + (
             adelanteZ * avanzar +
             derechaZ * lateral
         ) * velocidad;
-
+        
         // Límites de la galería
+//
+  //      posicion.x = Math.max(
+    //        -11.5, Math.min(11.5, posicion.x)
+      //  );
+//
+  //      posicion.z = Math.max(
+    //        -17, Math.min(17, posicion.z)
+      //  );
+//    }
+//});
+  const LIMITE_X = 11.5;
+        const LIMITE_Z = 17;
 
-        posicion.x = Math.max(
-            -11.5, Math.min(11.5, posicion.x)
+        nuevaX = THREE.MathUtils.clamp(
+            nuevaX,
+            -LIMITE_X,
+            LIMITE_X
         );
 
-        posicion.z = Math.max(
-            -17, Math.min(17, posicion.z)
+        nuevaZ = THREE.MathUtils.clamp(
+            nuevaZ,
+            -LIMITE_Z,
+            LIMITE_Z
+        );
+
+        // Aplicar posición segura
+        posicion.x = nuevaX;
+        posicion.z = nuevaZ;
+    },
+
+    remove: function () {
+
+        window.removeEventListener(
+            'keydown',
+            this.onKeyDown
+        );
+
+        window.removeEventListener(
+            'keyup',
+            this.onKeyUp
+        );
+
+        window.removeEventListener(
+            'blur',
+            this.onBlur
         );
     }
-});
 
+});
 
 // ======================================
 // REPRODUCCIÓN DE VÍDEOS POR PROXIMIDAD
