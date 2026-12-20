@@ -1,8 +1,3 @@
-
-// ======================================
-// MIRADA TÁCTIL
-// ======================================
-
 AFRAME.registerComponent('touch-look', {
 
     init: function () {
