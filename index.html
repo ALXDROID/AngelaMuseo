@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Angela</title>
+<title>Angel</title>
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 <script src="js/components.js"></script>
  <link rel="stylesheet" href="css/style.css">    
@@ -30,8 +30,13 @@
 
     </div>
 
-    </div>
+</div>
 <!-- REPRODUCTOR HORIZONTAL DESACTIVADO PARA PRUEBAS -->
+ <!-- REPRODUCTOR HORIZONTAL TEMPORALMENTE DESACTIVADO -->
+
+    <div id="reproductor-horizontal" style="display:none;">
+        <iframe src="about:blank" allow="autoplay; fullscreen"></iframe>
+    </div>
 
 <!-- <div id="reproductor-horizontal">
     <iframe
@@ -217,6 +222,7 @@
     </a-box>
 
     <a-plane
+      id="portada2-plano"
         position="0 0 0.09"
         width="2.4"
         height="4.5"
