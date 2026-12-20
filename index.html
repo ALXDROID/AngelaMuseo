@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 
-<title>Proyecto A</title>
+<title>Proyect A</title>
 
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 
@@ -483,6 +483,142 @@ let nuevaX = posicion.x + (
 
 
 
+//AFRAME.registerComponent('artwork-video', {
+//
+  //  schema: {
+    //    distancia: { default: 5.5 },
+      //  salida: { default: '' },
+        //video: { default: '' },
+//        poster: { default: '' },
+  //      pantalla: { default: '' }
+    //},
+//
+  //  init: function () {
+//
+  //      this.jugador = document.querySelector('#jugador');
+    //   this.video = document.querySelector(this.data.video);
+     //   this.poster = document.querySelector(this.data.poster);
+       // this.pantalla = document.querySelector(this.data.pantalla);
+//
+  //      this.reproduciendo = false;
+    //    this.yaReproducido = false;
+///
+   //     if (this.video) {
+//
+  //          this.video.playsInline = true;
+    //        this.video.loop = false;
+//
+  //          this.video.addEventListener('ended', () => {
+
+    //            this.reproduciendo = false;
+//
+  //              if (window.videoActivoGaleria === this) {
+    //                window.videoActivoGaleria = null;
+      //          }
+
+//                if (this.pantalla) {
+  //                  this.pantalla.setAttribute('visible', false);
+    //            }
+//
+  //              if (this.poster) {
+    //                this.poster.setAttribute('visible', true);
+      //          }
+
+        //    });
+   //     }
+  //  },
+
+//    tick: function () {
+//
+  //      if (!this.video || !this.jugador) return;
+    //    if (this.video.readyState < 2) return;
+//
+  //      const obra = this.el.object3D.getWorldPosition(
+    //        new THREE.Vector3()
+      //  );
+
+        //const jugador = this.jugador.object3D.getWorldPosition(
+          //  new THREE.Vector3()
+       // );
+
+       // const distancia = Math.hypot(
+         //   obra.x - jugador.x,
+           // obra.z - jugador.z
+    //    );
+
+        // Al acercarse al cuadro, iniciar su reproducción.
+
+ //       if (
+   //         distancia <= this.data.distancia &&
+     //       !this.reproduciendo &&
+       //     !this.yaReproducido
+//        ) {
+//
+            // Detener el video anterior, si existe.
+
+//            const anterior = window.videoActivoGaleria;
+//
+  //          if (anterior && anterior !== this) {
+//
+  //              anterior.video.pause();
+    //            anterior.video.currentTime = 0;
+//
+  //              anterior.reproduciendo = false;
+    //            anterior.yaReproducido = true;
+//
+  //              if (anterior.pantalla) {
+    //                anterior.pantalla.setAttribute('visible', false);
+      //          }
+//
+  //              if (anterior.poster) {
+    //                anterior.poster.setAttribute('visible', true);
+      //          }
+        //    }
+
+            // Registrar este como el video activo.
+
+          //  window.videoActivoGaleria = this;
+  //          this.yaReproducido = true;
+//
+  //          this.video.play().then(() => {
+//
+  //              // Comprobar que ningún otro video lo haya reemplazado.
+//
+  //              if (window.videoActivoGaleria !== this) {
+    //                this.video.pause();
+      //              return;
+        //        }
+//
+  //              this.reproduciendo = true;
+//
+  //              if (this.poster) {
+    //                this.poster.setAttribute('visible', false);
+      //          }
+//
+  //              if (this.pantalla) {
+    //                this.pantalla.setAttribute('visible', true);
+      //          }
+//
+  //          }).catch((error) => {
+//
+  //              if (window.videoActivoGaleria === this) {
+    //                window.videoActivoGaleria = null;
+      //          }
+//
+  //              this.yaReproducido = false;
+    //            this.reproduciendo = false;
+
+      //          console.warn(
+        //            '[Galería] Error de reproducción:',
+          //          this.video.id,
+            //        error
+              //  );
+//
+  //          });
+    //    }
+//    }
+//});
+
 AFRAME.registerComponent('artwork-video', {
 
     schema: {
@@ -496,43 +632,66 @@ AFRAME.registerComponent('artwork-video', {
     init: function () {
 
         this.jugador = document.querySelector('#jugador');
+
         this.video = document.querySelector(this.data.video);
         this.poster = document.querySelector(this.data.poster);
         this.pantalla = document.querySelector(this.data.pantalla);
 
         this.reproduciendo = false;
-        this.yaReproducido = false;
 
-        if (this.video) {
+        if (!this.video) return;
 
-            this.video.playsInline = true;
-            this.video.loop = false;
+        this.video.playsInline = true;
+        this.video.loop = false;
 
-            this.video.addEventListener('ended', () => {
+        // Detener y restaurar el cuadro
+        this.detener = () => {
 
-                this.reproduciendo = false;
+            this.video.pause();
+            this.video.currentTime = 0;
 
-                if (window.videoActivoGaleria === this) {
-                    window.videoActivoGaleria = null;
-                }
+            this.reproduciendo = false;
 
-                if (this.pantalla) {
-                    this.pantalla.setAttribute('visible', false);
-                }
+            if (window.videoActivoGaleria === this) {
+                window.videoActivoGaleria = null;
+            }
 
-                if (this.poster) {
-                    this.poster.setAttribute('visible', true);
-                }
+            if (this.pantalla) {
+                this.pantalla.setAttribute('visible', false);
+            }
 
-            });
-        }
+            if (this.poster) {
+                this.poster.setAttribute('visible', true);
+            }
+        };
+
+        // Cuando termina, queda disponible para reproducirse otra vez
+        this.video.addEventListener('ended', () => {
+
+            this.video.currentTime = 0;
+
+            this.reproduciendo = false;
+
+            if (window.videoActivoGaleria === this) {
+                window.videoActivoGaleria = null;
+            }
+
+            if (this.pantalla) {
+                this.pantalla.setAttribute('visible', false);
+            }
+
+            if (this.poster) {
+                this.poster.setAttribute('visible', true);
+            }
+
+        });
     },
 
     tick: function () {
 
         if (!this.video || !this.jugador) return;
-        if (this.video.readyState < 2) return;
 
+        // Calcular distancia entre jugador y obra
         const obra = this.el.object3D.getWorldPosition(
             new THREE.Vector3()
         );
@@ -546,77 +705,98 @@ AFRAME.registerComponent('artwork-video', {
             obra.z - jugador.z
         );
 
-        // Al acercarse al cuadro, iniciar su reproducción.
+        // =================================
+        // ALEJARSE: DETENER VIDEO ACTUAL
+        // =================================
 
-        if (
-            distancia <= this.data.distancia &&
-            !this.reproduciendo &&
-            !this.yaReproducido
-        ) {
+        if (distancia > this.data.distancia) {
 
-            // Detener el video anterior, si existe.
-
-            const anterior = window.videoActivoGaleria;
-
-            if (anterior && anterior !== this) {
-
-                anterior.video.pause();
-                anterior.video.currentTime = 0;
-
-                anterior.reproduciendo = false;
-                anterior.yaReproducido = true;
-
-                if (anterior.pantalla) {
-                    anterior.pantalla.setAttribute('visible', false);
-                }
-
-                if (anterior.poster) {
-                    anterior.poster.setAttribute('visible', true);
-                }
+            if (window.videoActivoGaleria === this) {
+                this.detener();
             }
 
-            // Registrar este como el video activo.
+            return;
+        }
 
-            window.videoActivoGaleria = this;
-            this.yaReproducido = true;
+        // =================================
+        // SI YA ESTÁ REPRODUCIÉNDOSE
+        // =================================
 
-            this.video.play().then(() => {
+        if (
+            window.videoActivoGaleria === this &&
+            !this.video.paused
+        ) {
+            return;
+        }
 
-                // Comprobar que ningún otro video lo haya reemplazado.
+        // Evitar iniciar dos veces mientras carga
+        if (window.videoActivoGaleria === this) {
+            return;
+        }
 
-                if (window.videoActivoGaleria !== this) {
-                    this.video.pause();
-                    return;
-                }
+        // Esperar que el video esté preparado
+        if (this.video.readyState < 2) return;
 
-                this.reproduciendo = true;
+        // =================================
+        // DETENER EL VIDEO ANTERIOR
+        // =================================
 
-                if (this.poster) {
-                    this.poster.setAttribute('visible', false);
-                }
+        const anterior = window.videoActivoGaleria;
 
-                if (this.pantalla) {
-                    this.pantalla.setAttribute('visible', true);
-                }
+        if (anterior && anterior !== this) {
+            anterior.detener();
+        }
 
-            }).catch((error) => {
+        // =================================
+        // ACTIVAR NUEVO VIDEO
+        // =================================
 
-                if (window.videoActivoGaleria === this) {
-                    window.videoActivoGaleria = null;
-                }
+        window.videoActivoGaleria = this;
 
-                this.yaReproducido = false;
-                this.reproduciendo = false;
+        this.video.currentTime = 0;
 
-                console.warn(
-                    '[Galería] Error de reproducción:',
-                    this.video.id,
-                    error
-                );
+        this.video.play().then(() => {
 
-            });
+            // Comprobar que siga siendo el video activo
+            if (window.videoActivoGaleria !== this) {
+                this.video.pause();
+                return;
+            }
+
+            this.reproduciendo = true;
+
+            if (this.poster) {
+                this.poster.setAttribute('visible', false);
+            }
+
+            if (this.pantalla) {
+                this.pantalla.setAttribute('visible', true);
+            }
+
+        }).catch((error) => {
+
+            if (window.videoActivoGaleria === this) {
+                window.videoActivoGaleria = null;
+            }
+
+            this.reproduciendo = false;
+
+            console.warn(
+                '[Galería] Error de reproducción:',
+                this.video.id,
+                error
+            );
+
+        });
+    },
+
+    remove: function () {
+
+        if (this.video && window.videoActivoGaleria === this) {
+            this.detener();
         }
     }
+
 });
 
 </script>
