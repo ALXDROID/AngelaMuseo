@@ -4,8 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 
-<title>ARTSW VGALLERY</title>
-    
+<title>Proyecto ANGIE</title>
 
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 
@@ -79,8 +78,11 @@ a-scene, canvas {
     background: #777;
 }
 
-
-
+/*@media (pointer: fine) {
+    #controles-moviles {
+        display: none;
+    }
+}*/
 </style>
 
 <script>
@@ -612,6 +614,11 @@ AFRAME.registerComponent('artwork-video', {
     id="foto2" src="foto1.jpg"
     crossorigin="anonymous">
 
+<a-asset-item
+    id="modelo-estatua"
+    src="estatua.glb">
+</a-asset-item>
+
     </a-assets>
 
 
@@ -942,6 +949,22 @@ AFRAME.registerComponent('artwork-video', {
     <!-- CIELO -->
 
     <a-sky color="#252525"></a-sky>
+    
+    <!-- Pedestal -->
+<a-cylinder
+    position="0 0.15 0"
+    radius="0.7"
+    height="0.3"
+    color="#d5d0c7">
+</a-cylinder>
+
+<!-- Estatua -->
+<a-entity
+    gltf-model="#modelo-estatua"
+    position="0 0.3 0"
+    scale="1 1 1"
+    shadow>
+</a-entity>
 
 </a-scene>
 <script>
